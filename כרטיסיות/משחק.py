@@ -188,6 +188,8 @@ def cmd_session(args):
             "id": c["id"], "kind": c["kind"], "term": c["term"], "en": c["en"],
             "chapter": c["chapter"], "section": c.get("section", ""),
             "is_new": st["seen"] == 0, "status": status(st), "stage": st["stage"],
+            # עברה את שלב הבחירה ועוד לא הצליחה לומר בעצמה: מוכנה ל"אומרת"
+            "ready_for_recall": st["stage"] >= MC_STAGE_CAP and st["modes"]["recall"] == 0,
             "mode": pick_mode(st, mode),
             "definition": c["definition"], "key_points": c.get("key_points", []),
             "example": c.get("example", ""), "trap": c.get("trap", ""),
@@ -198,6 +200,7 @@ def cmd_session(args):
     print(json.dumps({
         "today": today.isoformat(), "days_to_exam": (exam - today).days,
         "due_count": len(due_cards), "new_in_session": len(new_pick),
+        "ready_for_recall": sum(1 for c in out if c["ready_for_recall"]),
         "new_left_total": total_new, "cards": out,
     }, ensure_ascii=False, indent=1))
 
@@ -294,6 +297,8 @@ def cmd_stats(args):
     print(json.dumps({
         "today": today.isoformat(), "days_to_exam": (exam - today).days, "due_today": due,
         "total": len(cards), "new_left": new_left,
+        "ready_for_recall": sum(1 for c in cards if card_state(p, c["id"])["stage"] >= MC_STAGE_CAP
+                                and card_state(p, c["id"])["modes"]["recall"] == 0),
         "days_to_finish_new_at_current_pace": -(-new_left // per_day) if per_day else None,
         "by_chapter": {str(k): v for k, v in sorted(rows.items())},
         "modes_succeeded_by_chapter": {str(k): {MODE_HE[m]: n for m, n in v.items()} for k, v in sorted(modes.items())},
